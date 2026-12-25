@@ -1,0 +1,824 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<meta name="googlebot" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src https://rivjaoerjctapdjtafyb.supabase.co; base-uri 'none'; form-action 'none'">
+<title>لعبة</title>
+<link rel="icon" href="data:,">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  :root{
+    --bg:#170709;
+    --card1:#43121b;
+    --card2:#290a10;
+    --gold:#e8c98d;
+    --gold2:#c69a52;
+    --text:#f8ece0;
+    --muted:#bd9c8d;
+    --line:rgba(232,201,141,.24);
+  }
+  html,body{height:100%}
+  body{
+    font-family:"Segoe UI","Noto Naskh Arabic",Tahoma,system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+    color:var(--text);
+    background:
+      radial-gradient(120% 70% at 50% -10%, #4a1119 0%, rgba(74,17,25,0) 60%),
+      radial-gradient(90% 60% at 50% 110%, #3a0c14 0%, rgba(58,12,20,0) 65%),
+      var(--bg);
+    min-height:100dvh;
+    display:flex;
+    justify-content:center;
+    -webkit-font-smoothing:antialiased;
+  }
+  #app{
+    width:100%;
+    max-width:430px;
+    min-height:100dvh;
+    display:flex;
+    flex-direction:column;
+    padding:calc(14px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom));
+    gap:12px;
+  }
+
+  .top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:34px}
+  .brand{font-size:15px;color:var(--gold);letter-spacing:.5px;opacity:.9}
+  .steps{display:flex;align-items:center;gap:6px}
+  .dot{width:7px;height:7px;border-radius:50%;background:rgba(232,201,141,.22);transition:all .25s}
+  .dot.on{background:var(--gold);box-shadow:0 0 8px rgba(232,201,141,.6)}
+  .dot.now{width:20px;border-radius:6px}
+
+  .screen{flex:1;display:flex;flex-direction:column;justify-content:center;gap:18px;padding:6px 0}
+  .center{text-align:center}
+
+  h1{font-size:34px;font-weight:800;color:var(--gold);letter-spacing:1px}
+  h2{font-size:22px;font-weight:700;color:var(--gold);line-height:1.4}
+  .sub{color:var(--muted);font-size:16px;line-height:1.85}
+  .rules{display:flex;flex-direction:column;gap:10px;margin-top:4px}
+  .rule{
+    display:flex;gap:10px;align-items:flex-start;
+    background:rgba(255,255,255,.03);
+    border:1px solid rgba(232,201,141,.12);
+    border-radius:14px;padding:11px 13px;font-size:15px;line-height:1.65;color:#efdccd
+  }
+  .rule b{color:var(--gold);font-weight:700}
+  .tiny{font-size:13px;color:var(--muted);text-align:center;line-height:1.7}
+  .err{color:#ffb4a8;font-size:14px;text-align:center;min-height:18px}
+
+  .cardwrap{flex:1;display:flex;align-items:stretch}
+  .card{
+    position:relative;width:100%;
+    display:flex;flex-direction:column;justify-content:space-between;gap:16px;
+    padding:20px 20px 22px;border-radius:26px;
+    border:1px solid rgba(232,201,141,.28);
+    background:linear-gradient(160deg,var(--card1) 0%,var(--card2) 78%);
+    box-shadow:0 22px 50px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.05);
+    overflow:hidden;
+  }
+  .card:before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(90% 60% at 50% 0%, rgba(232,201,141,.10), rgba(232,201,141,0) 70%);
+  }
+  .chips{display:flex;gap:8px;flex-wrap:wrap;position:relative;align-items:center}
+  .chip{
+    font-size:12.5px;padding:5px 11px;border-radius:999px;
+    border:1px solid rgba(232,201,141,.3);color:var(--gold);
+    background:rgba(232,201,141,.07);letter-spacing:.2px
+  }
+  .chip.type{border-color:rgba(255,255,255,.16);color:#f3ddc9;background:rgba(255,255,255,.05)}
+  .mine{
+    font-size:14px;font-weight:800;padding:6px 14px;border-radius:999px;
+    color:#2a0a0f;background:linear-gradient(180deg,#f2d69c,#c99a4f);
+    box-shadow:0 6px 16px rgba(200,154,79,.3)
+  }
+  .ctext{
+    position:relative;
+    font-size:clamp(21px,6.1vw,27px);
+    line-height:1.85;font-weight:600;letter-spacing:.1px;text-wrap:balance;
+  }
+  .ctext.empty{color:var(--muted);font-weight:500;font-size:19px}
+  .cnum{position:relative;font-size:12px;color:var(--muted);letter-spacing:.5px}
+  .in{animation:rise .42s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes rise{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+
+  .actions{display:flex;flex-direction:column;gap:10px}
+  button{font-family:inherit;border:0;cursor:pointer;touch-action:manipulation}
+  .primary{
+    width:100%;padding:18px;border-radius:18px;
+    font-size:20px;font-weight:800;color:#2a0a0f;
+    background:linear-gradient(180deg,#f0d49a,#c89a4f);
+    box-shadow:0 10px 24px rgba(200,154,79,.28), inset 0 1px 0 rgba(255,255,255,.5);
+    transition:transform .12s ease, filter .12s ease;
+  }
+  .primary:active{transform:scale(.985);filter:brightness(1.05)}
+  .primary:disabled{opacity:.55}
+  .ghost{
+    width:100%;padding:13px;border-radius:14px;
+    font-size:15px;color:var(--gold);
+    background:transparent;border:1px solid rgba(232,201,141,.3);
+  }
+  .ghost:active{background:rgba(232,201,141,.08)}
+  .levels{display:flex;gap:10px}
+  .levels button{
+    flex:1;padding:10px;border-radius:12px;font-size:13px;color:var(--muted);
+    background:transparent;border:1px solid rgba(255,255,255,.09);
+  }
+  .levels button:active{color:var(--gold);border-color:rgba(232,201,141,.4)}
+  .levels button:disabled{opacity:.32}
+
+  .lvlname{font-size:44px;font-weight:800;color:var(--gold);line-height:1.2}
+  .lvlkicker{font-size:13px;letter-spacing:2px;color:var(--muted)}
+  .ornament{color:rgba(232,201,141,.5);font-size:15px;letter-spacing:8px}
+
+  .codebox{
+    display:flex;justify-content:center;gap:8px;direction:ltr;
+    margin:4px 0 2px;
+  }
+  .codebox span{
+    font-family:"Courier New",monospace;
+    font-size:30px;font-weight:800;letter-spacing:2px;color:var(--gold);
+    border:1px solid var(--line);border-radius:14px;
+    padding:10px 8px;min-width:42px;text-align:center;
+    background:rgba(232,201,141,.06);
+  }
+  .codechip{
+    font-family:"Courier New",monospace;font-size:13px;letter-spacing:1.5px;
+    color:var(--gold);border:1px solid var(--line);border-radius:10px;
+    padding:6px 10px;background:rgba(232,201,141,.06);cursor:pointer;direction:ltr
+  }
+  input.code{
+    width:100%;padding:16px;border-radius:16px;text-align:center;
+    font-family:"Courier New",monospace;font-size:26px;letter-spacing:8px;
+    color:var(--gold);background:rgba(255,255,255,.04);
+    border:1px solid var(--line);outline:none;text-transform:uppercase;
+  }
+  input.code::placeholder{font-family:inherit;font-size:16px;letter-spacing:0;color:var(--muted)}
+  .roles{display:flex;gap:10px}
+  .roles button{
+    flex:1;padding:18px 10px;border-radius:16px;font-size:17px;font-weight:700;
+    color:var(--gold);background:rgba(232,201,141,.07);border:1px solid var(--line);
+  }
+  .roles button.sel{color:#2a0a0f;background:linear-gradient(180deg,#f0d49a,#c89a4f);border-color:transparent}
+  .banner{
+    font-size:12.5px;text-align:center;color:#ffc9a8;
+    background:rgba(255,120,90,.08);border:1px solid rgba(255,140,110,.25);
+    border-radius:10px;padding:7px 10px
+  }
+  .toast{
+    position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));
+    transform:translateX(-50%);
+    background:#3b1219;border:1px solid var(--line);color:var(--gold);
+    padding:10px 16px;border-radius:12px;font-size:13.5px;
+    box-shadow:0 10px 24px rgba(0,0,0,.5);z-index:9;opacity:0;transition:opacity .2s
+  }
+  .toast.on{opacity:1}
+</style>
+</head>
+<body>
+<main id="app" aria-live="polite"></main>
+<script>
+(function(){
+  "use strict";
+
+  var SB = "https://rivjaoerjctapdjtafyb.supabase.co";
+  var KEY = "sb_publishable_5cew7excBwdUtmLezNhHHg_SUji9BdP";
+  var ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  var NEED = [6,6,6,99];
+
+  var LEVELS = [
+    {
+      name: "كلام",
+      hint: "أسئلة وكلام حلو، وكروت خفيفة بينكم.",
+      cards: [
+        {t:"h", k:"q", x:"إيه أول حاجة خلتك تبص لها تاني؟"},
+        {t:"h", k:"d", x:"قولها حاجة في شكلها بتحبها، ومتقولهاش كل يوم."},
+        {t:"h", k:"q", x:"فاكر أول مرة قعدتوا لوحدكم؟ احكيلها إحساسك وقتها."},
+        {t:"h", k:"d", x:"همس في ودنها: «انتي أحلى حاجة حصلتلي»."},
+        {t:"h", k:"q", x:"إيه حاجة صغيرة بتعملها وبتخليك تدوب؟"},
+        {t:"h", k:"d", x:"امدحها قدامها كأنك بتتكلم عنها مع صحابك."},
+        {t:"h", k:"q", x:"إيه أكتر حاجة بتخليك تحس إنكم فريق واحد؟"},
+        {t:"h", k:"d", x:"قولها حاجة نفسك تعملوها سوا الشهر الجاي."},
+
+        {t:"w", k:"q", x:"إيه أول حاجة عجبتك فيه؟"},
+        {t:"w", k:"d", x:"قوليله حاجة في شكله بتحبيها، ومتقولهاش كل يوم."},
+        {t:"w", k:"q", x:"إيه أكتر حاجة بتحسي معاه بالأمان؟"},
+        {t:"w", k:"d", x:"همسي في ودنه: «مبسوطة إني معاك»."},
+        {t:"w", k:"q", x:"فاكرة أول مرة ضحكتي من قلبه؟ إيه اللي قاله؟"},
+        {t:"w", k:"d", x:"امدحيه قدامه كأنك بتتكلمي عنه مع صحابك."},
+        {t:"w", k:"q", x:"إيه حاجة نفسك تعمليها معاه قريب؟"},
+        {t:"w", k:"d", x:"قوليله حاجة واحدة نفسك يغيّرها... بهزار وبدلع."},
+
+        {t:"b", k:"d", x:"بصوا في عين بعض ١٠ ثواني، من غير كلام ومن غير ضحك."},
+        {t:"b", k:"d", x:"كل واحد يقول للتاني حاجة شاكرها فيه النهارده."},
+        {t:"b", k:"q", x:"إيه أحلى ذكرى ليكم مع بعض؟ قولوها بصوت عالي."}
+      ]
+    },
+    {
+      name: "لمس",
+      hint: "قرب وحضن ولمسة، بالراحة وبطء.",
+      cards: [
+        {t:"h", k:"d", x:"خد إيدها في إيدك، وسبها كده شوية من غير كلام."},
+        {t:"h", k:"d", x:"مسّد كتفها ٣٠ ثانية."},
+        {t:"h", k:"d", x:"حط راسك على كتفها، وسيبها تحضنك."},
+        {t:"h", k:"d", x:"بوسها على جبهتها ببطء."},
+        {t:"h", k:"d", x:"قوموها وارقصوا سوا من غير موسيقى، دقيقة بس."},
+        {t:"h", k:"d", x:"خد وشها في إيديك، بص في عينها، وبوسها على خدها."},
+        {t:"h", k:"d", x:"حضنها من ضهرها، واسألها: «إيه أكتر لمسة بتحبيها مني؟»"},
+        {t:"h", k:"d", x:"خد إيدها وحطها على قلبك."},
+
+        {t:"w", k:"d", x:"خدي إيده وحطيها على قلبك."},
+        {t:"w", k:"d", x:"حضنيه من ضهره وهو واقف، وسبيه يحس بيكي."},
+        {t:"w", k:"d", x:"مسّدي شعره بإيدك ٣٠ ثانية."},
+        {t:"w", k:"d", x:"بوسيه في رقبته مرة واحدة... وبعدين ابعدي 😌"},
+        {t:"w", k:"d", x:"اقعدي في حجره، وقوليله حاجة بتحبيها فيه."},
+        {t:"w", k:"d", x:"خدي وشه في إيديك وبوسيه على جبهته."},
+        {t:"w", k:"d", x:"خلي راسك على صدره، واسمعي دقة قلبه ٣٠ ثانية."},
+        {t:"w", k:"q", x:"اسأليه: إيه أكتر لمسة بتحبها مني؟"},
+
+        {t:"b", k:"d", x:"اقفلوا النور، وسيبوا إيديكم في إيد بعض دقيقة."},
+        {t:"b", k:"d", x:"كل واحد يحضن التاني ٣٠ ثانية من غير كلام."}
+      ]
+    },
+    {
+      name: "خلع",
+      hint: "شوية جرأة زيادة... بالراحة برضه.",
+      cards: [
+        {t:"h", k:"d", x:"شيل حاجة واحدة من هدومك، وهي تختار إيه هي."},
+        {t:"h", k:"d", x:"فك أول زرار في قميصها... ببطء."},
+        {t:"h", k:"d", x:"شيل قميصك واقف في نص الأوضة، وبص لها من غير كلام."},
+        {t:"h", k:"d", x:"اغمض عينك، وسيبها تشيل حاجة منك."},
+        {t:"h", k:"d", x:"شيل الشراب، وبعدين بوس رجليها."},
+        {t:"h", k:"d", x:"قرّب منها، وشيل الإيشارب أو الحلق بإيدك."},
+        {t:"h", k:"d", x:"قف قصادها، وشيل الجاكيت من على كتفها، وسبها تكمل."},
+
+        {t:"w", k:"d", x:"شيل حاجة واحدة من هدومك، واختاري إنتي إيه هي."},
+        {t:"w", k:"d", x:"فكي أول زرار في قميصه ببطء."},
+        {t:"w", k:"d", x:"شيل القميص اللي فوق، واقفة في نص الأوضة."},
+        {t:"w", k:"d", x:"اغمضي عينك، وخليه هو يشيل حاجة منك."},
+        {t:"w", k:"d", x:"قرّبي منه، وشيلي الحزام بإيديك."},
+        {t:"w", k:"d", x:"اسندي على الحيط، وسيبيه يقرّب ويشيل حاجة هو بيختارها."},
+        {t:"w", k:"d", x:"شيلي الجاكيت من على كتفه ببطء، وسبيه يكمل."},
+
+        {t:"b", k:"d", x:"كل واحد يشيل قطعة من غير ما يقول إيه هي، والتاني يخمّن."},
+        {t:"b", k:"d", x:"خطوة واحدة ناحية بعض كل ١٠ ثواني، لحد ما المسافة تخلص."},
+        {t:"b", k:"d", x:"كل واحد يختار للتاني حاجة يشيلها."}
+      ]
+    },
+    {
+      name: "والباقي عليكم",
+      hint: "اللعبة تسيبكم انتوا الاتنين.",
+      cards: [
+        {t:"b", k:"d", x:"كفاية كروت. اقفلوا الموبايل، والباقي عليكم."},
+        {t:"b", k:"d", x:"قولة حلوة في ودن بعض... وبعدين سيبوا الموبايل."},
+        {t:"b", k:"d", x:"خدوا وقتكم. مفيش كارت هيقولكم تعملوا إيه تاني."},
+        {t:"b", k:"d", x:"بوسة أخيرة، والباقي عليكم ❤️"}
+      ]
+    }
+  ];
+
+  var TARGET = {h:"عليه", w:"عليها", b:"عليكم"};
+  var KIND   = {q:"سؤال", d:"تحدي"};
+
+  var app = document.getElementById("app");
+
+  var S = {
+    role: null,
+    code: null,
+    state: null,
+    busy: false,
+    net: true,
+    toast: null,
+    joinCode: "",
+    pendingRole: null
+  };
+
+  /* ---------------- catalog ---------------- */
+  var CATALOG = {};
+  LEVELS.forEach(function(lv, li){
+    lv.cards.forEach(function(c, ci){ CATALOG["l"+li+"_"+ci] = c; });
+  });
+  function cardOf(id){ return id ? CATALOG[id] : null; }
+
+  function shuffle(a){
+    a = a.slice();
+    for(var i=a.length-1;i>0;i--){
+      var j = Math.floor(Math.random()*(i+1));
+      var t = a[i]; a[i]=a[j]; a[j]=t;
+    }
+    return a;
+  }
+
+  function buildQueue(li){
+    var ids = [];
+    LEVELS[li].cards.forEach(function(c, ci){ ids.push("l"+li+"_"+ci); });
+    var him = shuffle(ids.filter(function(id){ return CATALOG[id].t === "h"; }));
+    var her = shuffle(ids.filter(function(id){ return CATALOG[id].t === "w"; }));
+    var both= shuffle(ids.filter(function(id){ return CATALOG[id].t === "b"; }));
+    var q = [];
+    var side = Math.random() < 0.5 ? "h" : "w";
+    while(him.length || her.length){
+      var src = side === "h" ? him : her;
+      if(src.length) q.push(src.shift());
+      side = side === "h" ? "w" : "h";
+      if(q.length % 4 === 0 && both.length) q.push(both.shift());
+    }
+    while(both.length) q.push(both.shift());
+    return q;
+  }
+
+  /* ---------------- api ---------------- */
+  function headers(){
+    return {
+      "apikey": KEY,
+      "Authorization": "Bearer " + KEY,
+      "Content-Type": "application/json"
+    };
+  }
+
+  function apiGet(code){
+    return fetch(SB + "/rest/v1/cg_rooms?id=eq." + encodeURIComponent(code) +
+      "&select=id,level,drawn,queue,card,last_card,stage,rev", { headers: headers(), cache: "no-store" })
+      .then(function(r){ if(!r.ok) throw new Error("get " + r.status); return r.json(); });
+  }
+
+  function apiCreate(code){
+    var body = {
+      id: code, level: 0, drawn: 0, queue: buildQueue(0),
+      card: null, last_card: null, stage: "card", rev: 0
+    };
+    return fetch(SB + "/rest/v1/cg_rooms", {
+      method: "POST",
+      headers: Object.assign({ "Prefer": "return=representation" }, headers()),
+      body: JSON.stringify(body)
+    }).then(function(r){
+      if(r.status === 409) throw new Error("taken");
+      if(!r.ok) throw new Error("create " + r.status);
+      return r.json();
+    });
+  }
+
+  function apiPatch(code, rev, patch){
+    patch.rev = rev + 1;
+    patch.updated_at = new Date().toISOString();
+    return fetch(SB + "/rest/v1/cg_rooms?id=eq." + encodeURIComponent(code) + "&rev=eq." + rev, {
+      method: "PATCH",
+      headers: Object.assign({ "Prefer": "return=representation" }, headers()),
+      body: JSON.stringify(patch)
+    }).then(function(r){
+      if(!r.ok) throw new Error("patch " + r.status);
+      return r.json();
+    });
+  }
+
+  function newCode(){
+    var out = "";
+    var buf = new Uint8Array(6);
+    if(window.crypto && window.crypto.getRandomValues){ window.crypto.getRandomValues(buf); }
+    else { for(var i=0;i<6;i++) buf[i] = Math.floor(Math.random()*256); }
+    for(var j=0;j<6;j++) out += ALPHA[buf[j] % ALPHA.length];
+    return out;
+  }
+
+  /* ---------------- state machine ---------------- */
+  function clone(s){
+    return {
+      id: s.id, level: s.level, drawn: s.drawn,
+      queue: (s.queue || []).slice(), card: s.card,
+      last_card: s.last_card, stage: s.stage, rev: s.rev
+    };
+  }
+
+  function toLevel(n, lv){
+    n.level = lv;
+    n.drawn = 0;
+    n.queue = buildQueue(lv);
+    n.card = null;
+    n.last_card = null;
+    n.stage = "level";
+    return n;
+  }
+
+  function nextState(s, action){
+    var n = clone(s);
+    if(action.type === "draw" || action.type === "skip"){
+      if(n.stage === "end") return n;
+      if(n.stage === "level"){ n.stage = "card"; n.card = null; }
+      if(action.type === "skip"){
+        if(!n.card || !n.queue.length) return n;
+        n.queue.push(n.card);
+        n.card = n.queue.shift();
+        n.last_card = n.card;
+        return n;
+      }
+      if(n.drawn >= NEED[n.level] && n.level < 3) return toLevel(n, n.level + 1);
+      if(!n.queue.length){
+        if(n.level < 3) return toLevel(n, n.level + 1);
+        n.stage = "end"; n.card = null; return n;
+      }
+      var c = n.queue.shift();
+      if(c === n.last_card && n.queue.length){
+        n.queue.push(c);
+        c = n.queue.shift();
+      }
+      n.card = c;
+      n.last_card = c;
+      n.drawn++;
+      return n;
+    }
+    if(action.type === "level"){
+      var lv = Math.max(0, Math.min(3, action.level));
+      if(lv === n.level && n.stage === "card") return toLevel(n, lv);
+      return toLevel(n, lv);
+    }
+    return n;
+  }
+
+  function sameState(a, b){
+    return a && b && a.rev === b.rev;
+  }
+
+  /* ---------------- sync ---------------- */
+  var pollTimer = null;
+
+  function applyServer(row){
+    if(!row) return;
+    var prev = S.state;
+    S.state = row;
+    S.net = true;
+    if(!prev || prev.rev !== row.rev || prev.stage !== row.stage || prev.card !== row.card){
+      renderGame();
+    }
+  }
+
+  function pull(){
+    if(!S.code || S.busy) return Promise.resolve();
+    return apiGet(S.code).then(function(rows){
+      if(S.busy) return;
+      if(!rows.length){
+        stopPoll();
+        sessionStorage.removeItem("cg");
+        screenLost();
+        return;
+      }
+      if(S.state && rows[0].rev < S.state.rev) return;
+      applyServer(rows[0]);
+    }).catch(function(){
+      S.net = false;
+      renderNet();
+    });
+  }
+
+  function startPoll(){
+    stopPoll();
+    pollTimer = setInterval(function(){
+      if(S.busy) return;
+      pull();
+    }, 1200);
+  }
+
+  function stopPoll(){
+    if(pollTimer){ clearInterval(pollTimer); pollTimer = null; }
+  }
+
+  function act(action){
+    if(S.busy || !S.state) return;
+    var before = S.state;
+    var next = nextState(before, action);
+    if(JSON.stringify(next) === JSON.stringify(before)) return;
+    S.busy = true;
+    apiPatch(S.code, before.rev, {
+      level: next.level, drawn: next.drawn, queue: next.queue,
+      card: next.card, last_card: next.last_card, stage: next.stage
+    }).then(function(rows){
+      if(rows && rows.length){ applyServer(rows[0]); S.busy = false; }
+      else { S.busy = false; toast("سبقك بكارت — الكارت اتغير"); pull(); }
+    }).catch(function(){
+      S.busy = false;
+      S.net = false;
+      renderNet();
+      toast("النت قطع شوية، بنحاول تاني");
+      pull();
+    });
+  }
+
+  /* ---------------- ui bits ---------------- */
+  function dots(){
+    var s = "";
+    for(var i=0;i<4;i++){
+      s += '<span class="dot' + (i <= S.state.level ? " on" : "") + (i === S.state.level ? " now" : "") + '"></span>';
+    }
+    return s;
+  }
+
+  function toast(msg){
+    var el = document.getElementById("toast");
+    if(!el){
+      el = document.createElement("div");
+      el.id = "toast"; el.className = "toast";
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.classList.add("on");
+    clearTimeout(el._t);
+    el._t = setTimeout(function(){ el.classList.remove("on"); }, 2200);
+  }
+
+  function renderNet(){
+    var el = document.getElementById("net");
+    if(!el) return;
+    el.innerHTML = S.net ? "" : '<div class="banner">النت قطع شوية... بنحاول نتصل تاني</div>';
+  }
+
+  function copyLink(){
+    var url = location.origin + location.pathname + "#r=" + S.code;
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(url).then(function(){ toast("اللينك اتنسخ"); },
+        function(){ toast("انسخ اللينك من فوق"); });
+    } else {
+      toast("انسخ اللينك من فوق");
+    }
+  }
+
+  /* ---------------- screens ---------------- */
+  function screenIntro(){
+    stopPoll();
+    S.state = null; S.code = null;
+    app.innerHTML =
+      '<div class="top"><span class="brand">لعبة</span></div>' +
+      '<div class="screen center">' +
+        '<div><h1>لعبة</h1><div class="ornament">✦ ✦ ✦</div></div>' +
+        '<div class="sub">كل واحد على موبايله.<br>الكارت بيظهر عند الاتنين في نفس الوقت.</div>' +
+        '<div class="rules">' +
+          '<div class="rule"><b>تخطي</b> أي كارت مش مرتاحين فيه، من غير زعل.</div>' +
+          '<div class="rule">تقدروا <b>تطلعوا أو تنزلوا مستوى</b> في أي وقت.</div>' +
+          '<div class="rule">مفيش حاجة بتتسجل غير حالة الغرفة. مفيش أسماء ولا حسابات.</div>' +
+        '</div>' +
+        '<div class="actions">' +
+          '<button class="primary" id="create">اعمل غرفة</button>' +
+          '<button class="ghost" id="join">عندي كود</button>' +
+        '</div>' +
+      '</div>';
+    document.getElementById("create").addEventListener("click", function(){ screenRole("create"); });
+    document.getElementById("join").addEventListener("click", function(){ screenJoin(); });
+  }
+
+  function screenRole(mode, code){
+    app.innerHTML =
+      '<div class="top"><span class="brand">لعبة</span></div>' +
+      '<div class="screen center">' +
+        '<h2>انت مين؟</h2>' +
+        '<div class="sub">عشان اللعبة تعرف مين عليه الدور.</div>' +
+        '<div class="roles">' +
+          '<button data-role="h">أنا هو</button>' +
+          '<button data-role="w">أنا هي</button>' +
+        '</div>' +
+        '<div class="err" id="err"></div>' +
+        '<div class="tiny" id="hint"></div>' +
+      '</div>';
+    var hint = document.getElementById("hint");
+    hint.textContent = mode === "create" ? "" : "الكود: " + code;
+    var buttons = app.querySelectorAll(".roles button");
+    buttons.forEach(function(b){
+      b.addEventListener("click", function(){
+        buttons.forEach(function(x){ x.classList.remove("sel"); });
+        b.classList.add("sel");
+        var role = b.getAttribute("data-role");
+        if(mode === "create") doCreate(role);
+        else doJoin(code, role);
+      });
+    });
+  }
+
+  function screenJoin(){
+    var pre = (location.hash.match(/r=([A-Z0-9]{4,8})/i) || [])[1] || S.joinCode || "";
+    app.innerHTML =
+      '<div class="top"><span class="brand">لعبة</span></div>' +
+      '<div class="screen center">' +
+        '<h2>ادخل بكود الغرفة</h2>' +
+        '<div class="sub">الكود ٦ حروف، هتلاقيه على موبايل الطرف التاني.</div>' +
+        '<input class="code" id="code" maxlength="6" inputmode="latin" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="كود الغرفة" value="' + pre + '">' +
+        '<div class="err" id="err"></div>' +
+        '<div class="actions"><button class="primary" id="go">كمّل</button><button class="ghost" id="back">رجوع</button></div>' +
+      '</div>';
+    var input = document.getElementById("code");
+    input.addEventListener("input", function(){
+      input.value = input.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0,6);
+    });
+    document.getElementById("back").addEventListener("click", function(){ history.replaceState(null,"",location.pathname); screenIntro(); });
+    document.getElementById("go").addEventListener("click", function(){
+      var code = input.value.trim().toUpperCase();
+      if(code.length < 6){ document.getElementById("err").textContent = "الكود ٦ حروف"; return; }
+      screenRole("join", code);
+    });
+  }
+
+  function doCreate(role){
+    var code = newCode();
+    apiCreate(code).then(function(rows){
+      S.role = role;
+      S.code = code;
+      S.state = rows[0];
+      sessionStorage.setItem("cg", JSON.stringify({ code: code, role: role }));
+      history.replaceState(null, "", location.pathname + "#r=" + code);
+      screenCreated();
+    }).catch(function(e){
+      if(String(e.message) === "taken") return doCreate(role);
+      var err = document.getElementById("err");
+      if(err) err.textContent = "مش قادرين نعمل غرفة دلوقتي. جرّب تاني.";
+    });
+  }
+
+  function doJoin(code, role){
+    apiGet(code).then(function(rows){
+      if(!rows.length){
+        var err = document.getElementById("err");
+        if(err) err.textContent = "مفيش غرفة بالكود ده. راجع الكود تاني.";
+        return;
+      }
+      S.role = role;
+      S.code = code;
+      S.state = rows[0];
+      sessionStorage.setItem("cg", JSON.stringify({ code: code, role: role }));
+      history.replaceState(null, "", location.pathname + "#r=" + code);
+      screenGame();
+      startPoll();
+    }).catch(function(){
+      var err = document.getElementById("err");
+      if(err) err.textContent = "مش قادرين نتصل. جرّب تاني.";
+    });
+  }
+
+  function screenCreated(){
+    var code = S.code;
+    var boxes = code.split("").map(function(ch){ return "<span>" + ch + "</span>"; }).join("");
+    app.innerHTML =
+      '<div class="top"><span class="brand">لعبة</span></div>' +
+      '<div class="screen center">' +
+        '<h2>الغرفة جاهزة</h2>' +
+        '<div class="sub">ابعت الكود أو اللينك للطرف التاني، وخليكوا على نفس الصفحة.</div>' +
+        '<div class="codebox">' + boxes + '</div>' +
+        '<div class="actions">' +
+          '<button class="primary" id="start">يلا نبدأ</button>' +
+          '<button class="ghost" id="copy">انسخ اللينك</button>' +
+        '</div>' +
+        '<div class="tiny">لو القى الطرف التاني يتأخر، ابدأ عادي وهو هيدخل على نفس الكارت.</div>' +
+      '</div>';
+    document.getElementById("start").addEventListener("click", function(){ screenGame(); startPoll(); });
+    document.getElementById("copy").addEventListener("click", copyLink);
+  }
+
+  function screenGame(){
+    S.state && renderGame();
+  }
+
+  function screenLost(){
+    app.innerHTML =
+      '<div class="top"><span class="brand">لعبة</span></div>' +
+      '<div class="screen center">' +
+        '<h2>الغرفة مش موجودة</h2>' +
+        '<div class="sub">يمكن الطرف التاني قفلها. ابدأوا غرفة جديدة.</div>' +
+        '<div class="actions"><button class="primary" id="again">غرفة جديدة</button></div>' +
+      '</div>';
+    document.getElementById("again").addEventListener("click", function(){
+      history.replaceState(null,"",location.pathname);
+      screenIntro();
+    });
+  }
+
+  function renderGame(){
+    if(!S.state) return;
+    var st = S.state;
+    app.setAttribute("data-level", st.level);
+    app.setAttribute("data-stage", st.stage);
+    var lv = LEVELS[st.level];
+
+    var head =
+      '<div class="top">' +
+        '<span class="codechip" id="codechip">' + S.code + '</span>' +
+        '<span class="steps">' + dots() + '</span>' +
+      '</div>' +
+      '<div id="net"></div>';
+
+    if(st.stage === "end"){
+      app.innerHTML = head +
+        '<div class="screen center">' +
+          '<div class="ornament">✦</div>' +
+          '<div class="lvlname">الباقي عليكم</div>' +
+          '<div class="sub">اقفلوا الموبايل. مفيش كروت تانية.</div>' +
+          '<div class="actions"><button class="primary" id="again">نبدأ من الأول</button></div>' +
+        '</div>';
+      document.getElementById("again").addEventListener("click", function(){
+        act({ type: "level", level: 0 });
+      });
+      wireHead();
+      renderNet();
+      return;
+    }
+
+    if(st.stage === "level"){
+      app.innerHTML = head +
+        '<div class="screen center">' +
+          '<div class="lvlkicker">' + (st.level === 3 ? "آخر مستوى" : "المستوى " + (st.level + 1)) + '</div>' +
+          '<div class="lvlname">' + lv.name + '</div>' +
+          '<div class="sub">' + lv.hint + '</div>' +
+          '<div class="actions"><button class="primary" id="cont">كمّل</button></div>' +
+          '<div class="tiny">مش جاهزين؟ انزلوا مستوى من الكارت اللي بعده.</div>' +
+        '</div>';
+      document.getElementById("cont").addEventListener("click", function(){ act({ type: "draw" }); });
+      wireHead();
+      renderNet();
+      return;
+    }
+
+    var card = cardOf(st.card);
+    var mine = card && card.t === S.role;
+    var mineLabel = "";
+    if(card){
+      if(card.t === "b") mineLabel = "عليكم انتوا الاتنين";
+      else if(mine) mineLabel = "دورك";
+      else mineLabel = (S.role === "h") ? "دورها" : "دوره";
+    }
+
+    var body;
+    if(!card){
+      body = '<div class="ctext empty">لسه مفيش كارت.<br>اضغط «اسحب كارت» وابدأوا.</div>';
+    } else {
+      body = '<div class="ctext">' + card.x + '</div>';
+    }
+
+    app.innerHTML = head +
+      '<div class="screen cardwrap">' +
+        '<div class="card in">' +
+          '<div class="chips">' +
+            (card ? '<span class="chip">' + TARGET[card.t] + '</span><span class="chip type">' + KIND[card.k] + '</span>' : '') +
+            (mineLabel ? '<span class="mine">' + mineLabel + '</span>' : '') +
+          '</div>' +
+          body +
+          '<div class="cnum">' + (st.drawn ? Math.min(st.drawn, NEED[st.level]) + " / " + NEED[st.level] : "") + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="actions">' +
+        '<button class="primary" id="draw">اسحب كارت</button>' +
+        '<button class="ghost" id="skip">تخطي</button>' +
+        '<div class="levels">' +
+          '<button id="down"' + (st.level === 0 ? " disabled" : "") + '>↓ مستوى تحت</button>' +
+          '<button id="up"' + (st.level === 3 ? " disabled" : "") + '>مستوى فوق ↑</button>' +
+        '</div>' +
+      '</div>';
+
+    document.getElementById("draw").addEventListener("click", function(){ act({ type: "draw" }); });
+    document.getElementById("skip").addEventListener("click", function(){ act({ type: "skip" }); });
+    document.getElementById("down").addEventListener("click", function(){ act({ type: "level", level: st.level - 1 }); });
+    document.getElementById("up").addEventListener("click", function(){ act({ type: "level", level: st.level + 1 }); });
+    wireHead();
+    renderNet();
+  }
+
+  function wireHead(){
+    var chip = document.getElementById("codechip");
+    if(chip) chip.addEventListener("click", copyLink);
+  }
+
+  /* ---------------- boot ---------------- */
+  function boot(){
+    var saved = null;
+    try { saved = JSON.parse(sessionStorage.getItem("cg") || "null"); } catch(e){}
+    var hashCode = (location.hash.match(/r=([A-Z0-9]{4,8})/i) || [])[1];
+
+    if(saved && saved.code && saved.role){
+      S.role = saved.role;
+      S.code = saved.code;
+      apiGet(saved.code).then(function(rows){
+        if(rows.length){
+          S.state = rows[0];
+          history.replaceState(null, "", location.pathname + "#r=" + saved.code);
+          screenGame();
+          startPoll();
+        } else {
+          sessionStorage.removeItem("cg");
+          if(hashCode){ S.joinCode = hashCode.toUpperCase(); screenJoin(); }
+          else screenIntro();
+        }
+      }).catch(function(){
+        if(hashCode){ S.joinCode = hashCode.toUpperCase(); screenJoin(); }
+        else screenIntro();
+      });
+      return;
+    }
+
+    if(hashCode){
+      S.joinCode = hashCode.toUpperCase();
+      screenJoin();
+      return;
+    }
+    screenIntro();
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>
